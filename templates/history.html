@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card p-4 shadow">
+<h3>Prediction History</h3>
+
+<table class="table table-dark table-hover mt-3">
+<tr>
+    <th>Tweet</th>
+    <th>Prediction</th>
+    <th>Confidence</th>
+</tr>
+
+{% for row in data %}
+<tr>
+    <td>{{ row.tweet }}</td>
+    <td>{{ row.prediction }}</td>
+    <td>{{ row.confidence }}</td>
+</tr>
+{% endfor %}
+
+</table>
+
+</div>
+
+{% endblock %}

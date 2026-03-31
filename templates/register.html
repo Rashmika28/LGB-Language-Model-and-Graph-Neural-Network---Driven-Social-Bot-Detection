@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+
+        <div class="card p-4 shadow text-center">
+            
+
+            <h3 class="mb-3">📝 Create Account</h3>
+            <p class="text-muted">Register to get started</p>
+
+            <form method="post">
+
+                <input class="form-control mb-3"
+                       name="username"
+                       placeholder="Username"
+                       required>
+
+                <input class="form-control mb-3"
+                       name="email"
+                       placeholder="Email"
+                       required>
+
+                <input class="form-control mb-3"
+                       name="password"
+                       type="password"
+                       placeholder="Password"
+                       required>
+
+                <button class="btn btn-primary w-100 pulse-btn">✨ Register</button>
+                    
+                </button>
+
+            </form>
+
+            <hr>
+
+            <p>
+                Already have an account?
+                <a href="/" class="text-info">Login</a>
+            </p>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

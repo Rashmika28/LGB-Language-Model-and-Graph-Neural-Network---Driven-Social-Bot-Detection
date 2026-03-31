@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+
+/* 🌌 GLASS UI */
+.card {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(18px);
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 0 25px rgba(0,201,255,0.15);
+    transition: 0.4s;
+}
+
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 0 40px rgba(0,201,255,0.4);
+}
+
+/* 🌟 TITLE */
+.main-title {
+    font-size: 34px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 25px;
+    background: linear-gradient(45deg, #00c9ff, #6c63ff);
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+/* 📊 COUNTERS */
+.counter {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* 📉 CHART SIZE */
+canvas {
+    max-height: 250px !important;
+}
+
+/* 🔥 TABLE HOVER */
+.table tr:hover {
+    background: rgba(0,201,255,0.1);
+}
+
+</style>
+
+{% if login %}
+
+<div class="card p-4 mx-auto" style="max-width:400px;">
+    <h3 class="text-center">🔐 Admin Login</h3>
+
+    <form method="post">
+        <input name="username" class="form-control mb-3" placeholder="Username" required>
+        <input type="password" name="password" class="form-control mb-3" placeholder="Password" required>
+        <button class="btn btn-primary w-100">Login</button>
+    </form>
+
+    {% if error %}
+    <div class="alert alert-danger mt-3 text-center">{{ error }}</div>
+    {% endif %}
+</div>
+
+{% else %}
+
+<div class="text-end mb-3">
+    <a href="/admin?logout=1" class="btn btn-danger">Logout</a>
+</div>
+
+<div class="main-title">🚀 AI Bot Detection Admin</div>
+
+<!-- SEARCH -->
+<form method="get" class="row mb-4">
+    <div class="col-md-4">
+        <input name="search" class="form-control" placeholder="🔍 Search email">
+    </div>
+    <div class="col-md-4">
+        <button class="btn btn-primary w-100">Filter</button>
+    </div>
+    <div class="col-md-4">
+        <a href="/admin" class="btn btn-secondary w-100">Reset</a>
+    </div>
+</form>
+
+{% if user_stats %}
+
+<!-- 🔥 LATEST -->
+<div class="card p-3 mb-4 text-center">
+    <h5>Latest Prediction</h5>
+    {% if user_stats.latest %}
+        <h2 class="{% if user_stats.latest.prediction == 'Bot' %}text-danger{% else %}text-success{% endif %}">
+            {{ user_stats.latest.prediction }}
+        </h2>
+        <p>Confidence: {{ user_stats.latest.confidence }}</p>
+    {% endif %}
+</div>
+
+<!-- 📊 USER CHARTS -->
+<div class="row mb-4">
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="text-center">Bot vs Human</h6>
+            <canvas id="userPie"></canvas>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="text-center">User Activity</h6>
+            <canvas id="userTrend"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- 📜 HISTORY -->
+<div class="card p-4 mb-4">
+    <h5>Prediction History</h5>
+
+    <table class="table text-center">
+        <tr>
+            <th>Tweet</th>
+            <th>Prediction</th>
+            <th>Confidence</th>
+        </tr>
+
+        {% for h in user_stats.history %}
+        <tr>
+            <td>{{ h.tweet }}</td>
+            <td>
+                {% if h.prediction == "Bot" %}
+                    <span class="badge bg-danger">Bot</span>
+                {% else %}
+                    <span class="badge bg-success">Human</span>
+                {% endif %}
+            </td>
+            <td>{{ h.confidence }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% endif %}
+
+<!-- 🔥 COUNTERS -->
+<div class="row text-center mb-4">
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6>Total Users</h6>
+            <div class="counter" id="users">{{ total_users }}</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6>Bot Predictions</h6>
+            <div class="counter text-danger" id="bots">{{ bot_count }}</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6>Human Predictions</h6>
+            <div class="counter text-success" id="humans">{{ human_count }}</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- GLOBAL CHARTS -->
+<div class="row mb-4">
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="text-center">Bot vs Human</h6>
+            <canvas id="chart"></canvas>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="text-center">Prediction Trend</h6>
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- USERS -->
+<div class="card p-4">
+    <h5>User Management</h5>
+
+    <table class="table text-center">
+        <tr>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+
+        {% for u in users %}
+        <tr>
+            <td>{{ u.email }}</td>
+            <td>
+                {% if u.is_verified %}
+                    <span class="badge bg-success">Approved</span>
+                {% else %}
+                    <span class="badge bg-warning text-dark">Pending</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="/approve/{{ u.id }}" class="btn btn-success btn-sm">Approve</a>
+                <a href="/delete/{{ u.id }}" class="btn btn-danger btn-sm">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    {% if user_stats %}
+    new Chart(document.getElementById("userPie"), {
+        type: "doughnut",
+        data: {
+            labels: ["Bot", "Human"],
+            datasets: [{
+                data: [{{ user_stats.bot }}, {{ user_stats.human }}],
+                backgroundColor: ["#ff416c", "#00c9ff"]
+            }]
+        }
+    });
+
+    new Chart(document.getElementById("userTrend"), {
+        type: "line",
+        data: {
+            labels: {{ user_stats.trend_labels | tojson }},
+            datasets: [{
+                data: {{ user_stats.trend_values | tojson }},
+                borderColor: "#00c9ff",
+                fill: true
+            }]
+        }
+    });
+    {% endif %}
+
+    new Chart(document.getElementById("chart"), {
+        type: "doughnut",
+        data: {
+            labels: ["Bot", "Human"],
+            datasets: [{
+                data: [{{ bot_count }}, {{ human_count }}],
+                backgroundColor: ["#ff416c", "#00c9ff"]
+            }]
+        }
+    });
+
+    const labels = {{ trend_data | map(attribute='day') | list | tojson }};
+    const values = {{ trend_data | map(attribute='count') | list | tojson }};
+
+    if (labels.length > 0) {
+        new Chart(document.getElementById("trendChart"), {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    borderColor: "#6c63ff",
+                    fill: true
+                }]
+            }
+        });
+    }
+
+    // 🔥 COUNTER ANIMATION
+    function animate(id, end) {
+        let start = 0;
+        let step = Math.ceil(end / 40);
+
+        let interval = setInterval(() => {
+            start += step;
+            if (start >= end) {
+                start = end;
+                clearInterval(interval);
+            }
+            document.getElementById(id).innerText = start;
+        }, 20);
+    }
+
+    animate("users", {{ total_users }});
+    animate("bots", {{ bot_count }});
+    animate("humans", {{ human_count }});
+
+    // 🔄 AUTO REFRESH
+    setInterval(() => {
+        location.reload();
+    }, 10000);
+
+});
+</script>
+
+{% endif %}
+
+{% endblock %}

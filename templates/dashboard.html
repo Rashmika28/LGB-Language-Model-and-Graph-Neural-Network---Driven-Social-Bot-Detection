@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+.card {
+    background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(0,201,255,0.1));
+    border-radius: 18px;
+    box-shadow: 0 0 20px rgba(99,102,241,0.3);
+    transition: 0.3s;
+}
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 0 25px rgba(99,102,241,0.3);
+}
+.glow-text {
+    color: #00c9ff;
+}
+.counter {
+    font-size: 28px;
+    font-weight: bold;
+}
+.btn-primary {
+    background: linear-gradient(45deg, #6c63ff, #00c9ff);
+    border: none;
+}
+.section-title {
+    text-align: center;
+    font-weight: 600;
+}
+</style>
+
+<!-- 🔥 TOP BAR WITH LOGOUT -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <h4 class="glow-text">
+        Welcome, {{ user.name or user.username }}
+    </h4>
+
+    <a href="/logout" class="btn btn-danger">
+        🚪 Logout
+    </a>
+
+</div>
+
+<!-- COUNTERS -->
+<div class="row mb-4 text-center">
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="glow-text">Total</h6>
+            <div class="counter" id="total">
+                {{ (bot_count or 0) + (human_count or 0) }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="glow-text">Bots</h6>
+            <div class="counter text-danger" id="bots">
+                {{ bot_count or 0 }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="glow-text">Humans</h6>
+            <div class="counter text-success" id="humans">
+                {{ human_count or 0 }}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- INPUT -->
+<div class="card p-4">
+
+    <form method="post">
+        <input class="form-control mb-3" name="tweet" placeholder="Enter tweet here" required>
+        <button class="btn btn-primary w-100">🚀 Analyze</button>
+    </form>
+
+    {% if result %}
+    <div class="alert mt-3 {% if result[0]=='Bot' %}alert-danger{% else %}alert-success{% endif %}">
+        <h5>{{ result[0] }}</h5>
+        Confidence: {{ result[1] }}
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- CHARTS -->
+<div class="row mt-4">
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="section-title">Bot vs Human</h6>
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="section-title">Model Accuracy</h6>
+            <canvas id="barChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<div class="row mt-4">
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="section-title">Trend</h6>
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h6 class="section-title">Tweet Length</h6>
+            <canvas id="lengthChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- CHART JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+// SAFE DATA
+const bot = {{ bot_count or 0 }};
+const human = {{ human_count or 0 }};
+const trendLabels = {{ trend_labels | default([]) | tojson | safe }};
+const trendValues = {{ trend_values | default([]) | tojson | safe }};
+const lengthValues = {{ length_data | default([0,0,0]) | tojson | safe }};
+
+// PIE
+new Chart(document.getElementById("pieChart"), {
+    type: "doughnut",
+    data: {
+        labels: ["Bot", "Human"],
+        datasets: [{
+            data: [bot, human],
+            backgroundColor: ["#ff4b2b", "#00c9ff"]
+        }]
+    }
+});
+
+// BAR
+new Chart(document.getElementById("barChart"), {
+    type: "bar",
+    data: {
+        labels: ["LM", "GNN"],
+        datasets: [{
+            data: [92, 85]
+        }]
+    }
+});
+
+// TREND
+if (trendLabels.length > 0) {
+    new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+            labels: trendLabels,
+            datasets: [{
+                data: trendValues,
+                borderColor: "#00c9ff",
+                fill: true
+            }]
+        }
+    });
+}
+
+// LENGTH
+new Chart(document.getElementById("lengthChart"), {
+    type: "bar",
+    data: {
+        labels: ["Short", "Medium", "Long"],
+        datasets: [{
+            data: lengthValues
+        }]
+    }
+});
+</script>
+
+<!-- 🔥 COUNTER ANIMATION -->
+<script>
+function animate(id, end) {
+    let start = 0;
+    let step = Math.ceil(end / 50);
+
+    let interval = setInterval(() => {
+        start += step;
+        if (start >= end) {
+            start = end;
+            clearInterval(interval);
+        }
+        document.getElementById(id).innerText = start;
+    }, 30);
+}
+
+animate("total", {{ (bot_count or 0) + (human_count or 0) }});
+animate("bots", {{ bot_count or 0 }});
+animate("humans", {{ human_count or 0 }});
+</script>
+
+{% endblock %}
