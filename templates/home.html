@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+
+.hero {
+    text-align: center;
+    padding: 80px 20px 40px;
+}
+
+/* BOT TITLE */
+.bot-title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.bot-icon {
+    font-size: 40px;
+}
+
+/* TITLE */
+.hero h1 {
+    font-size: 52px;
+    font-weight: 700;
+}
+
+.hero p {
+    color: #475569;
+}
+
+/* BUTTONS */
+.buttons a {
+    margin: 10px;
+    padding: 12px 26px;
+    border-radius: 30px;
+}
+
+/* SECTION */
+.section {
+    padding: 60px 0;
+}
+
+/* CARDS */
+.feature-card {
+    background: white;
+    border-radius: 18px;
+    padding: 25px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    height: 100%;
+}
+
+.divider {
+    height: 1px;
+    background: rgba(0,0,0,0.1);
+    margin: 40px 0;
+}
+
+</style>
+
+<!-- HERO -->
+<div class="hero">
+
+    <div class="bot-title">
+        <span class="bot-icon">🤖</span>
+        <h1>AI Bot Detection</h1>
+    </div>
+
+    <p>Detect fake accounts using AI</p>
+
+    <div class="buttons mt-3">
+        <a href="/login" class="btn btn-success">Login</a>
+        <a href="/register" class="btn btn-primary">Register</a>
+        <a href="/admin" class="btn btn-warning">Admin</a>
+        <a href="/history" class="btn btn-info">History</a>
+    </div>
+
+</div>
+
+<!-- STATS -->
+<div class="container text-center mt-4 mb-4">
+    <div class="row">
+        <div class="col-md-4">
+            <h4>🚀 10K+</h4>
+            <p class="text-muted">Tweets Analyzed</p>
+        </div>
+        <div class="col-md-4">
+            <h4>🤖 95%</h4>
+            <p class="text-muted">Accuracy</p>
+        </div>
+        <div class="col-md-4">
+            <h4>⚡ Instant</h4>
+            <p class="text-muted">Results</p>
+        </div>
+    </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<div class="section container">
+    <h3 class="text-center mb-4">Features</h3>
+
+    <div class="row text-center align-items-stretch">
+
+        <div class="col-md-4 d-flex">
+            <div class="feature-card w-100">
+                <h4>⚡ Fast Detection</h4>
+                <p>Real-time classification</p>
+            </div>
+        </div>
+
+        <div class="col-md-4 d-flex">
+            <div class="feature-card w-100">
+                <h4>📊 Analytics</h4>
+                <p>Visual insights</p>
+            </div>
+        </div>
+
+        <div class="col-md-4 d-flex">
+            <div class="feature-card w-100">
+                <h4>🔒 Secure</h4>
+                <p>Admin control</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<div class="section container text-center">
+    <h3>How It Works</h3>
+
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <h5>1️⃣ Register</h5>
+            <p>Create account</p>
+        </div>
+        <div class="col-md-4">
+            <h5>2️⃣ Analyze</h5>
+            <p>Enter tweet</p>
+        </div>
+        <div class="col-md-4">
+            <h5>3️⃣ Result</h5>
+            <p>Get prediction</p>
+        </div>
+    </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- CTA -->
+<div class="text-center mb-5">
+    <h4>Start Detecting Bots</h4>
+    <a href="/register" class="btn btn-primary mt-2 px-4">Get Started</a>
+</div>
+
+{% endblock %}

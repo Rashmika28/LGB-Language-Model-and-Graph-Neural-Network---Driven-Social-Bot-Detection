@@ -3,51 +3,54 @@
 
 <style>
 .card {
-    background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(0,201,255,0.1));
+    background: white;
     border-radius: 18px;
-    box-shadow: 0 0 20px rgba(99,102,241,0.3);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
     transition: 0.3s;
 }
 .card:hover {
     transform: translateY(-6px);
-    box-shadow: 0 0 25px rgba(99,102,241,0.3);
 }
+
 .glow-text {
-    color: #00c9ff;
+    color: #0f172a;
+    font-weight: 600;
 }
+
 .counter {
-    font-size: 28px;
+    font-size: 30px;
     font-weight: bold;
 }
-.btn-primary {
-    background: linear-gradient(45deg, #6c63ff, #00c9ff);
-    border: none;
-}
+
 .section-title {
     text-align: center;
     font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 10px;
+}
+
+/* PIE SIZE */
+.pie-box {
+    width: 250px;
+    margin: auto;
 }
 </style>
 
-<!-- 🔥 TOP BAR WITH LOGOUT -->
+<!-- 🔥 TOP BAR -->
 <div class="d-flex justify-content-between align-items-center mb-4">
-
     <h4 class="glow-text">
         Welcome, {{ user.name or user.username }}
     </h4>
 
-    <a href="/logout" class="btn btn-danger">
-        🚪 Logout
-    </a>
-
+    <a href="/logout" class="btn btn-danger">🚪 Logout</a>
 </div>
 
-<!-- COUNTERS -->
+<!-- 🔥 COUNTERS -->
 <div class="row mb-4 text-center">
 
     <div class="col-md-4">
         <div class="card p-3">
-            <h6 class="glow-text">Total</h6>
+            <h6>Total</h6>
             <div class="counter" id="total">
                 {{ (bot_count or 0) + (human_count or 0) }}
             </div>
@@ -56,7 +59,7 @@
 
     <div class="col-md-4">
         <div class="card p-3">
-            <h6 class="glow-text">Bots</h6>
+            <h6>Bots</h6>
             <div class="counter text-danger" id="bots">
                 {{ bot_count or 0 }}
             </div>
@@ -65,7 +68,7 @@
 
     <div class="col-md-4">
         <div class="card p-3">
-            <h6 class="glow-text">Humans</h6>
+            <h6>Humans</h6>
             <div class="counter text-success" id="humans">
                 {{ human_count or 0 }}
             </div>
@@ -74,9 +77,8 @@
 
 </div>
 
-<!-- INPUT -->
+<!-- 🔥 INPUT -->
 <div class="card p-4">
-
     <form method="post">
         <input class="form-control mb-3" name="tweet" placeholder="Enter tweet here" required>
         <button class="btn btn-primary w-100">🚀 Analyze</button>
@@ -86,18 +88,28 @@
     <div class="alert mt-3 {% if result[0]=='Bot' %}alert-danger{% else %}alert-success{% endif %}">
         <h5>{{ result[0] }}</h5>
         Confidence: {{ result[1] }}
+
+        <ul class="mt-2">
+            {% for e in result[2] %}
+            <li>{{ e }}</li>
+            {% endfor %}
+        </ul>
     </div>
     {% endif %}
-
 </div>
 
-<!-- CHARTS -->
-<div class="row mt-4">
+<!-- 🔥 TITLE -->
+<h3 class="mt-4 mb-3">📊 Analytics Dashboard</h3>
+
+<!-- 🔥 CHARTS -->
+<div class="row">
 
     <div class="col-md-6">
-        <div class="card p-4">
+        <div class="card p-4 text-center">
             <h6 class="section-title">Bot vs Human</h6>
-            <canvas id="pieChart"></canvas>
+            <div class="pie-box">
+                <canvas id="pieChart"></canvas>
+            </div>
         </div>
     </div>
 
@@ -128,26 +140,54 @@
 
 </div>
 
-<!-- CHART JS -->
+<!-- 🔥 CHART JS -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-// SAFE DATA
+// DATA
 const bot = {{ bot_count or 0 }};
 const human = {{ human_count or 0 }};
 const trendLabels = {{ trend_labels | default([]) | tojson | safe }};
 const trendValues = {{ trend_values | default([]) | tojson | safe }};
 const lengthValues = {{ length_data | default([0,0,0]) | tojson | safe }};
 
-// PIE
+// COMMON STYLE
+const options = {
+    responsive: true,
+    plugins: {
+        legend: {
+            labels: {
+                color: "#1e293b"
+            }
+        }
+    },
+    scales: {
+        x: {
+            ticks: { color: "#475569" },
+            grid: { color: "#e2e8f0" }
+        },
+        y: {
+            ticks: { color: "#475569" },
+            grid: { color: "#e2e8f0" }
+        }
+    }
+};
+
+// PIE (SMALL)
 new Chart(document.getElementById("pieChart"), {
     type: "doughnut",
     data: {
         labels: ["Bot", "Human"],
         datasets: [{
             data: [bot, human],
-            backgroundColor: ["#ff4b2b", "#00c9ff"]
+            backgroundColor: ["#ef4444", "#22c55e"]
         }]
+    },
+    options: {
+        cutout: "70%",
+        plugins: {
+            legend: { position: "bottom" }
+        }
     }
 });
 
@@ -157,9 +197,11 @@ new Chart(document.getElementById("barChart"), {
     data: {
         labels: ["LM", "GNN"],
         datasets: [{
-            data: [92, 85]
+            data: [92, 85],
+            backgroundColor: "#3b82f6"
         }]
-    }
+    },
+    options: options
 });
 
 // TREND
@@ -170,10 +212,13 @@ if (trendLabels.length > 0) {
             labels: trendLabels,
             datasets: [{
                 data: trendValues,
-                borderColor: "#00c9ff",
-                fill: true
+                borderColor: "#3b82f6",
+                backgroundColor: "rgba(59,130,246,0.1)",
+                fill: true,
+                tension: 0.4
             }]
-        }
+        },
+        options: options
     });
 }
 
@@ -183,9 +228,11 @@ new Chart(document.getElementById("lengthChart"), {
     data: {
         labels: ["Short", "Medium", "Long"],
         datasets: [{
-            data: lengthValues
+            data: lengthValues,
+            backgroundColor: "#8b5cf6"
         }]
-    }
+    },
+    options: options
 });
 </script>
 

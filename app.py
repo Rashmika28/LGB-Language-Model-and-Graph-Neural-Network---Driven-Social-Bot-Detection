@@ -3,10 +3,12 @@ import mysql.connector
 from config import *
 from ml.predictor import predict
 import pandas as pd
-import os
+from pyvis.network import Network
+import networkx as nx
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
+
 
 # ===== DB CONNECT =====
 def get_db():
@@ -28,8 +30,14 @@ def get_db():
 db, cursor = get_db()
 
 
-# ===== LOGIN =====
-@app.route("/", methods=["GET", "POST"])
+# ================= HOME =================
+@app.route("/")
+def home():
+    return render_template("home.html")
+
+
+# ================= LOGIN =================
+@app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
         db, cursor = get_db()
@@ -52,21 +60,41 @@ def login():
     return render_template("login.html")
 
 
-# ===== LOGOUT =====
+# ================= REGISTER =================
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        db, cursor = get_db()
+
+        username = request.form.get("username")
+        email = request.form.get("email")
+        password = request.form.get("password")
+
+        cursor.execute(
+            "INSERT INTO users (name, email, password, is_verified) VALUES (%s, %s, %s, %s)",
+            (username, email, password, 0)
+        )
+        db.commit()
+
+        return redirect("/login")
+
+    return render_template("register.html")
+
+
+# ================= LOGOUT =================
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect("/")
 
 
-# ===== DASHBOARD =====
+# ================= DASHBOARD =================
 @app.route("/dashboard", methods=["GET", "POST"])
 def dashboard():
     if "user" not in session:
-        return redirect("/")
+        return redirect("/login")
 
     db, cursor = get_db()
-
     result = None
 
     if request.method == "POST":
@@ -75,13 +103,30 @@ def dashboard():
         if tweet:
             label, conf = predict(tweet)
 
+            explanation = []
+
+            if len(tweet) < 20:
+                explanation.append("Very short tweet (suspicious)")
+
+            if tweet.count("#") > 3:
+                explanation.append("Too many hashtags")
+
+            if tweet.count("@") > 3:
+                explanation.append("High mention activity")
+
+            if "http" in tweet:
+                explanation.append("Contains external links")
+
+            if not explanation:
+                explanation.append("Normal behavior detected")
+
             cursor.execute(
                 "INSERT INTO predictions (user_id, tweet, prediction, confidence) VALUES (%s,%s,%s,%s)",
                 (session["user"]["id"], tweet, label, conf)
             )
             db.commit()
 
-            result = (label, round(conf, 2))
+            result = (label, round(conf, 2), explanation)
 
     # STATS
     cursor.execute("SELECT prediction, COUNT(*) as count FROM predictions GROUP BY prediction")
@@ -91,7 +136,7 @@ def dashboard():
     for s in stats:
         if s["prediction"] == "Bot":
             bot = s["count"]
-        else:
+        elif s["prediction"] == "Human":
             human = s["count"]
 
     # TREND
@@ -129,23 +174,18 @@ def dashboard():
     )
 
 
-# ===== PROFILE =====
+# ================= PROFILE =================
 @app.route("/profile", methods=["GET", "POST"])
 def profile():
     if "user" not in session:
-        return redirect("/")
+        return redirect("/login")
 
     db, cursor = get_db()
-
     user_id = session["user"]["id"]
 
     if request.method == "POST":
         name = request.form.get("name", "")
-
-        cursor.execute(
-            "UPDATE users SET name=%s WHERE id=%s",
-            (name, user_id)
-        )
+        cursor.execute("UPDATE users SET name=%s WHERE id=%s", (name, user_id))
         db.commit()
 
     cursor.execute("SELECT * FROM users WHERE id=%s", (user_id,))
@@ -154,14 +194,13 @@ def profile():
     return render_template("profile.html", user=user)
 
 
-# ===== HISTORY =====
+# ================= HISTORY =================
 @app.route("/history")
 def history():
     if "user" not in session:
-        return redirect("/")
+        return redirect("/login")
 
     db, cursor = get_db()
-
     user_id = session["user"]["id"]
 
     cursor.execute(
@@ -173,18 +212,17 @@ def history():
     return render_template("history.html", data=data)
 
 
-# ===== ADMIN (LOGIN + DASHBOARD SAME PAGE) =====
+# ================= ADMIN =================
 @app.route("/admin", methods=["GET", "POST"])
 def admin():
     db, cursor = get_db()
 
-    # LOGIN
     if "admin" not in session:
         error = None
 
         if request.method == "POST":
-            username = request.form.get("username", "").strip()
-            password = request.form.get("password", "").strip()
+            username = request.form.get("username")
+            password = request.form.get("password")
 
             if username == "admin" and password == "admin123":
                 session["admin"] = True
@@ -194,14 +232,11 @@ def admin():
 
         return render_template("admin.html", login=True, error=error)
 
-    # LOGOUT
     if request.args.get("logout") == "1":
         session.pop("admin", None)
         return redirect("/admin")
 
-    # SEARCH
-    search = request.args.get("search", "").strip()
-
+    search = request.args.get("search", "")
     query = "SELECT * FROM users WHERE 1=1"
     params = []
 
@@ -213,7 +248,6 @@ def admin():
     users = cursor.fetchall()
     total_users = len(users)
 
-    # ===== USER SPECIFIC ANALYTICS =====
     user_stats = None
 
     if search:
@@ -223,12 +257,10 @@ def admin():
         if user_data:
             user_id = user_data["id"]
 
-            # BOT vs HUMAN
             cursor.execute("""
                 SELECT prediction, COUNT(*) as count 
                 FROM predictions 
-                WHERE user_id=%s 
-                GROUP BY prediction
+                WHERE user_id=%s GROUP BY prediction
             """, (user_id,))
             stats = cursor.fetchall()
 
@@ -239,11 +271,9 @@ def admin():
                 else:
                     human_u = s["count"]
 
-            # USER TREND GRAPH
             cursor.execute("""
                 SELECT DATE(created_at) as day, COUNT(*) as count
-                FROM predictions
-                WHERE user_id=%s
+                FROM predictions WHERE user_id=%s
                 GROUP BY day ORDER BY day ASC
             """, (user_id,))
             trend = cursor.fetchall()
@@ -251,16 +281,13 @@ def admin():
             trend_labels = [str(t["day"]) for t in trend] if trend else []
             trend_values = [t["count"] for t in trend] if trend else []
 
-            # HISTORY
             cursor.execute("""
                 SELECT tweet, prediction, confidence
-                FROM predictions
-                WHERE user_id=%s
+                FROM predictions WHERE user_id=%s
                 ORDER BY created_at DESC LIMIT 10
             """, (user_id,))
             history = cursor.fetchall()
 
-            # LATEST
             latest = history[0] if history else None
 
             user_stats = {
@@ -272,7 +299,6 @@ def admin():
                 "latest": latest
             }
 
-    # GLOBAL STATS
     cursor.execute("SELECT prediction, COUNT(*) as count FROM predictions GROUP BY prediction")
     stats = cursor.fetchall()
 
@@ -283,11 +309,9 @@ def admin():
         elif s["prediction"] == "Human":
             human_count = s["count"]
 
-    # GLOBAL TREND
     cursor.execute("""
-        SELECT DATE(created_at) as day, COUNT(*) as count 
-        FROM predictions 
-        GROUP BY day ORDER BY day ASC
+        SELECT DATE(created_at) as day, COUNT(*) as count
+        FROM predictions GROUP BY day ORDER BY day ASC
     """)
     trend_data = cursor.fetchall()
 
@@ -302,7 +326,8 @@ def admin():
         user_stats=user_stats
     )
 
-# ===== APPROVE =====
+
+# ================= APPROVE =================
 @app.route("/approve/<int:id>")
 def approve(id):
     db, cursor = get_db()
@@ -311,7 +336,7 @@ def approve(id):
     return redirect("/admin")
 
 
-# ===== DELETE =====
+# ================= DELETE =================
 @app.route("/delete/<int:id>")
 def delete_user(id):
     db, cursor = get_db()
@@ -320,11 +345,13 @@ def delete_user(id):
     return redirect("/admin")
 
 
-# ===== EXPORT =====
+# ================= EXPORT =================
 @app.route("/export")
 def export():
-    db, cursor = get_db()
+    if "user" not in session:
+        return redirect("/login")
 
+    db, cursor = get_db()
     cursor.execute("SELECT * FROM predictions")
     data = cursor.fetchall()
 
@@ -338,6 +365,35 @@ def export():
     return send_file(file, as_attachment=True)
 
 
-# ===== RUN =====
+# ================= GRAPH =================
+@app.route("/graph")
+def graph():
+    if "user" not in session:
+        return redirect("/login")
+
+    db, cursor = get_db()
+    cursor.execute("SELECT id, email FROM users")
+    users = cursor.fetchall()
+
+    G = nx.Graph()
+
+    for u in users:
+        G.add_node(u["email"])
+
+    for i in range(len(users)):
+        for j in range(i + 1, len(users)):
+            if i % 3 == 0:
+                G.add_edge(users[i]["email"], users[j]["email"])
+
+    net = Network(height="600px", width="100%", bgcolor="#0f172a", font_color="white")
+    net.from_nx(G)
+
+    file_path = "templates/graph.html"
+    net.save_graph(file_path)
+
+    return render_template("graph.html")
+
+
+# ================= RUN =================
 if __name__ == "__main__":
     app.run(debug=True)
